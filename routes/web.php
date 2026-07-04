@@ -6,6 +6,7 @@ use App\Http\Controllers\ResultadoController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\CarreraController;
+use App\Http\Controllers\ParticipanteController;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -25,9 +26,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/ranking', [RankingController::class, 'index'])->name('ranking.index');
     Route::resource('predicciones', PrediccionController::class);
     Route::resource('carreras', CarreraController::class);
+    Route::resource('participantes', ParticipanteController::class);
 
     // Rutas para gestionar los resultados de las carreras
-    Route::resource('resultados', ResultadoController::class)->only(['index', 'create', 'store']);
+        Route::resource('resultados', ResultadoController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+
+    // Ruta para comparar predicciones vs resultado real de una carrera
+    Route::get('/resultados/comparar/{carrera}', [ResultadoController::class, 'comparar'])->name('resultados.comparar');
 
     // Ruta para la llamada AJAX que busca la próxima carrera
     Route::get('/predicciones/proxima-carrera-ajax', [PrediccionController::class, 'getProximaCarreraAjax'])->name('predicciones.proximaCarreraAjax');

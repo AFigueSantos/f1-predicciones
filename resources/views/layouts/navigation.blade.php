@@ -25,9 +25,12 @@
                         <x-nav-link :href="route('resultados.index')" :active="request()->routeIs('resultados.index')">
                             {{ __('Resultados') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('participantes.index')" :active="request()->routeIs('participantes.*')">
+                         {{ __('Participantes') }}
+                         </x-nav-link>
                         <x-nav-link :href="route('resultados.create')" :active="request()->routeIs('resultados.create')">
                             {{ __('Cargar Resultado') }}
-                        </x-link>
+                        </x-nav-link>
                         <x-nav-link :href="route('carreras.index')" :active="request()->routeIs('carreras.index')">
                             {{ __('Carreras') }}
                         </x-nav-link>

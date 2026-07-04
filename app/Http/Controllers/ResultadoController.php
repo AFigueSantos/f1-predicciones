@@ -17,13 +17,10 @@ class ResultadoController extends Controller
      */
     public function __construct()
     {
-        // Este middleware se asegura de que solo los usuarios administradores puedan acceder
-        // a los métodos de este controlador.
         $this->middleware(function ($request, $next) {
             if (Auth::check() && Auth::user()->isAdmin()) {
                 return $next($request);
             }
-            // Si no es admin, lo redirige al dashboard con un error.
             return redirect('/dashboard')->withErrors('No tienes permiso para acceder a esta sección.');
         });
     }
@@ -45,7 +42,6 @@ class ResultadoController extends Controller
      */
     public function create()
     {
-        // Obtenemos las carreras que aún no tienen un resultado cargado.
         $carrerasSinResultado = Carrera::whereDoesntHave('resultado')->orderBy('fecha')->get();
         $pilotos = Piloto::orderBy('nombre_piloto')->get();
 
@@ -57,7 +53,6 @@ class ResultadoController extends Controller
      */
     public function store(Request $request)
     {
-        // Aseguramos que 'safety_car' tenga un valor booleano
         $request->merge(['safety_car' => $request->has('safety_car')]);
 
         $validated = $request->validate([
@@ -73,20 +68,83 @@ class ResultadoController extends Controller
             'p3_piloto_id.different' => 'El piloto del 3er puesto debe ser diferente a los dos primeros.',
         ]);
 
-        // 1. Creamos el resultado oficial de la carrera
         $resultado = Resultado::create($validated);
 
-        // 2. Obtenemos todas las predicciones para esa carrera
+        $this->calcularPuntosPredicciones($resultado);
+
+        return redirect()->route('resultados.index')->with('success', 'Resultado de la carrera guardado exitosamente.');
+    }
+
+    /**
+     * Muestra el formulario para editar un resultado existente.
+     */
+    public function edit(Resultado $resultado)
+    {
+        $resultado->load('carrera');
+        $pilotos = Piloto::orderBy('nombre_piloto')->get();
+
+        return view('resultados.edit', compact('resultado', 'pilotos'));
+    }
+
+    /**
+     * Actualiza un resultado existente y recalcula los puntos de las predicciones asociadas.
+     */
+    public function update(Request $request, Resultado $resultado)
+    {
+        $request->merge(['safety_car' => $request->has('safety_car')]);
+
+        $validated = $request->validate([
+            'p1_piloto_id' => ['required', 'exists:pilotos,id'],
+            'p2_piloto_id' => ['required', 'exists:pilotos,id', 'different:p1_piloto_id'],
+            'p3_piloto_id' => ['required', 'exists:pilotos,id', 'different:p1_piloto_id', 'different:p2_piloto_id'],
+            'safety_car' => ['required', 'boolean'],
+            'abandono_piloto_id' => ['nullable', 'exists:pilotos,id'],
+        ], [
+            'p2_piloto_id.different' => 'El piloto del 2do puesto debe ser diferente al del 1er puesto.',
+            'p3_piloto_id.different' => 'El piloto del 3er puesto debe ser diferente a los dos primeros.',
+        ]);
+
+        $resultado->update($validated);
+
+        // Recalculamos los puntos de todas las predicciones de esa carrera con el resultado actualizado.
+        $this->calcularPuntosPredicciones($resultado);
+
+        return redirect()->route('resultados.index')->with('success', 'Resultado actualizado y puntajes recalculados correctamente.');
+    }
+
+    /**
+     * Muestra la comparación entre las predicciones de todos los participantes
+     * y el resultado real de una carrera específica.
+     */
+    public function comparar(Carrera $carrera)
+    {
+        $carrera->load(['resultado.pilotoP1', 'resultado.pilotoP2', 'resultado.pilotoP3', 'resultado.pilotoAbandono']);
+
+        if (! $carrera->resultado) {
+            return redirect()->route('resultados.index')->withErrors('Esta carrera aún no tiene un resultado cargado.');
+        }
+
+        $predicciones = Prediccion::with(['participante', 'pilotoP1', 'pilotoP2', 'pilotoP3', 'pilotoAbandono'])
+            ->where('carrera_id', $carrera->id)
+            ->orderByDesc('puntos_obtenidos')
+            ->get();
+
+        return view('resultados.comparar', compact('carrera', 'predicciones'));
+    }
+
+    /**
+     * Calcula y guarda los puntos obtenidos por cada predicción de la carrera
+     * asociada al resultado dado.
+     */
+    private function calcularPuntosPredicciones(Resultado $resultado): void
+    {
         $predicciones = Prediccion::where('carrera_id', $resultado->carrera_id)->get();
 
-        // Array con los pilotos del podio real para facilitar la comprobación
         $podioReal = [$resultado->p1_piloto_id, $resultado->p2_piloto_id, $resultado->p3_piloto_id];
 
-        // 3. Iteramos sobre cada predicción para calcular sus puntos
         foreach ($predicciones as $prediccion) {
             $puntos = 0;
 
-            // Puntos por acierto exacto de posición
             if ($prediccion->p1_piloto_id == $resultado->p1_piloto_id) {
                 $puntos += 3;
             }
@@ -97,7 +155,6 @@ class ResultadoController extends Controller
                 $puntos += 1;
             }
 
-            // Puntos por piloto en podio pero en posición incorrecta
             if ($prediccion->p1_piloto_id != $resultado->p1_piloto_id && in_array($prediccion->p1_piloto_id, $podioReal)) {
                 $puntos += 1;
             }
@@ -108,20 +165,15 @@ class ResultadoController extends Controller
                 $puntos += 1;
             }
 
-            // Puntos por acertar Safety Car
             if ($prediccion->safety_car == $resultado->safety_car) {
                 $puntos += 1;
             }
 
-            // Puntos por acertar abandono
             if ($prediccion->abandono_piloto_id && $prediccion->abandono_piloto_id == $resultado->abandono_piloto_id) {
                 $puntos += 1;
             }
 
-            // 4. Actualizamos la predicción con los puntos obtenidos
             $prediccion->update(['puntos_obtenidos' => $puntos]);
         }
-
-        return redirect()->route('resultados.index')->with('success', 'Resultado de la carrera guardado exitosamente.');
     }
 }

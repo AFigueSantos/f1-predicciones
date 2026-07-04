@@ -1,55 +1,44 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ranking de Jugadores - F1 Predictions</title>
-    <style>
-        body { font-family: sans-serif; line-height: 1.6; margin: 2rem; background-color: #f4f4f4; color: #333; }
-        .container { max-width: 800px; margin: auto; background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        h1 { text-align: center; color: #1a202c; }
-        table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
-        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #ddd; }
-        th { background-color: #e2e8f0; }
-        tbody tr:nth-child(odd) { background-color: #f7fafc; }
-        tbody tr:hover { background-color: #edf2f7; }
-        .pagination { margin-top: 1.5rem; display: flex; justify-content: center; }
-        .back-link { display: inline-block; margin-top: 1.5rem; color: #007bff; text-decoration: none; }
-        .back-link:hover { text-decoration: underline; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>Ranking de Jugadores</h1>
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ __('Ranking de Participantes') }}
+        </h2>
+    </x-slot>
 
-        <table>
-            <thead>
-                <tr>
-                    <th>Posición</th>
-                    <th>Nombre</th>
-                    <th>Puntos</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($participantes as $participante)
-                    <tr>
-                        <td>{{ $loop->iteration + ($participantes->currentPage() - 1) * $participantes->perPage() }}</td>
-                        <td>{{ $participante->participante }}</td>
-                        <td>{{ $participante->predicciones_sum_puntos_obtenidos ?? 0 }}</td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="3" style="text-align: center;">Aún no hay jugadores en el ranking.</td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="py-12">
+        <div class="max-w-4xl mx-auto sm:px-6 lg:px-8">
+            <div class="bg-white shadow-md rounded-lg p-6">
+                <table class="min-w-full border border-gray-300">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="border border-gray-300 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Posición</th>
+                            <th class="border border-gray-300 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
+                            <th class="border border-gray-300 px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Puntos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($participantes as $participante)
+                            <tr class="{{ $loop->iteration == 1 ? 'bg-yellow-50 font-semibold' : '' }}">
+                                <td class="border border-gray-300 px-6 py-4 whitespace-nowrap">
+                                    {{ $loop->iteration + ($participantes->currentPage() - 1) * $participantes->perPage() }}
+                                </td>
+                                <td class="border border-gray-300 px-6 py-4 whitespace-nowrap">{{ $participante->participante }}</td>
+                                <td class="border border-gray-300 px-6 py-4 whitespace-nowrap">{{ $participante->predicciones_sum_puntos_obtenidos ?? 0 }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="3" class="border border-gray-300 px-6 py-4 text-center text-gray-500">
+                                    Aún no hay jugadores en el ranking.
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
 
-        <div class="pagination">
-            {{ $participantes->links() }}
+                <div class="mt-4">
+                    {{ $participantes->links() }}
+                </div>
+            </div>
         </div>
-
-        <a href="{{ route('welcome') }}" class="back-link">&larr; Volver al Inicio</a>
     </div>
-</body>
-</html>
+</x-app-layout>
